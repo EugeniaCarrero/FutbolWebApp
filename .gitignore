@@ -1,0 +1,43 @@
+﻿# Credenciales y claves privadas
+Data/DfConnId*
+AppSrc/LoginEncryptionKey.inc
+
+# Archivos compilados
+Programs/*.exe
+Programs/*.dll
+AppSrc/*.prn
+AppSrc/*.dep
+
+# Datos locales y temporales
+Data/*.dat
+Data/*.hdr
+Data/*.k*
+Data/*.tag
+Data/*.cch
+
+# Paquetes descargados de DataFlex
+DfPkg/
+
+# Archivos temporales del entorno
+*.lock
+IdeSrc/USER_*.dsk
+IdeSrc/StudioMetaData64.mtd
+
+# Registros y depuracion
+*.log
+*.dbg
+
+# Documentos temporales
+Nuevo Documento DOC.doc
+
+# Archivos temporales adicionales de DataFlex
+IdeSrc/Workspace.loc
+IdeSrc/*.dsk
+IdeSrc/*.mtd
+Programs/*.log
+Programs/*.dbg
+Programs/Config.ws
+*.sws.lock
+
+
+AppSrc/WebApp.src
