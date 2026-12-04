@@ -1,13 +1,10 @@
-﻿
-// C:\DataFlex Projects\FutbolWebApp\AppSrc\ZoomJugador.wo
-// Detalle de jugadores
-
-Use cWebView.pkg
+﻿Use cWebView.pkg
 Use cWebPanel.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebForm.pkg
 Use cWebButton.pkg
+Use cWebCombo.pkg
 
 Use SelectPosicion.wo
 
@@ -58,7 +55,7 @@ Object oZoomJugador is a cWebView
             Set psLabel to "Apellido"
         End_Object
 
-        Object ojugadorNacionalidad is a cWebForm
+        Object ojugadorNacionalidad is a cWebCombo
             Entry_Item jugador.Nacionalidad
             Set piColumnSpan to 12
             Set piColumnIndex to 0
