@@ -77,6 +77,50 @@ Object oWebApp is a cWebApp
                                 Send NavigatePath
                         End_Procedure
                     End_Object
+
+                    Object oListadodeligasItem1 is a cWebMenuItem
+                        Set psCaption to "Listado de ligas"
+
+                        WebRegisterPath ntNavigateBegin oSelectLiga
+
+                        Procedure OnClick
+                            Forward Send OnClick
+                                Send NavigatePath
+                        End_Procedure
+                    End_Object
+
+                    Object oListadodeposicionesItem1 is a cWebMenuItem
+                        Set psCaption to "Listado de posiciones"
+
+                        WebRegisterPath ntNavigateBegin oSelectPosicion
+
+                        Procedure OnClick
+                            Forward Send OnClick
+                                Send NavigatePath
+                        End_Procedure
+                    End_Object
+
+                    Object oEditarposicionesItem1 is a cWebMenuItem
+                        Set psCaption to "Editar posiciones"
+
+                        WebRegisterPath ntNavigateBegin oSelectJugadorPosicion
+
+                        Procedure OnClick
+                            Forward Send OnClick
+                                Send NavigatePath
+                        End_Procedure
+                    End_Object
+
+                    Object oSubirarchivosItem1 is a cWebMenuItem
+                        Set psCaption to "Subir archivos"
+
+                        WebRegisterPath ntNavigateBegin oSubirFiles
+
+                        Procedure OnClick
+                            Forward Send OnClick
+                                Send NavigatePath
+                        End_Procedure
+                    End_Object
                 End_Object
 
                 Object oSignOut_itm is a cWebMenuItem
@@ -163,6 +207,11 @@ Object oWebApp is a cWebApp
     Use SelectEquipo.wo
     Use ZoomEquipo.wo
     Use SelectJugador.wo
+    Use SelectLiga.wo
+    Use ZoomLiga.wo
+    Use SelectPosicion.wo
+    Use SelectJugadorPosicion.wo
+    Use SubirFiles.wo
     Use ZoomJugador.wo
     Set phoDefaultView to oDashboard
     
