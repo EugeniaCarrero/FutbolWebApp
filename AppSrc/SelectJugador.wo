@@ -1,13 +1,13 @@
-﻿// C:\DataFlex Projects\FutbolWebApp\AppSrc\SelectJugadorSelectJugador.wo
-// Listado de jugadores
-//
-
-Use cWebView.pkg
+﻿Use cWebView.pkg
 Use cWebList.pkg
 Use cWebMenuGroup.pkg
 Use cWebMenuItem.pkg
 Use cWebColumnButton.pkg
 Use cWebColumn.pkg
+Use cWebCombo.pkg
+Use cWebButton.pkg
+Use sql.pkg
+
 Use ZoomJugador.wo
 
 Use cligaDataDictionary.dd
@@ -22,58 +22,234 @@ Object oSelectJugador is a cWebView
     Set pbShowCaption to False
     Set piMaxWidth to 1024
 
+    { WebProperty=Server }
+    Property String psFiltroNacionalidad "0"
+
+    { WebProperty=Server }
+    Property Integer piFiltroEquipo 0
+
+    { WebProperty=Server }
+    Property Integer piFiltroLiga 0
+
     Object oliga_DD is a cligaDataDictionary
-    End_Object 
+    End_Object
 
     Object oequipo_DD is a cequipoDataDictionary
-        Set DDO_Server To oliga_DD
-    End_Object 
+        Set DDO_Server to oliga_DD
+
+        Procedure OnConstrain
+            Integer iLiga
+
+            Forward Send OnConstrain
+
+            WebGet piFiltroLiga of oSelectJugador to iLiga
+
+            If (iLiga > 0) Begin
+                Constrain equipo.LigaID eq iLiga
+            End
+        End_Procedure
+
+    End_Object
 
     Object ojugador_DD is a cjugadorDataDictionary
-        Set DDO_Server To oequipo_DD
-    End_Object 
+        Set DDO_Server to oequipo_DD
 
-    Set Main_DD To ojugador_DD
-    Set Server  To ojugador_DD
+        Procedure OnConstrain
+            String sNacionalidad
+            Integer iEquipo
 
+            Forward Send OnConstrain
+
+            WebGet psFiltroNacionalidad of oSelectJugador to sNacionalidad
+            WebGet piFiltroEquipo of oSelectJugador to iEquipo
+
+            If (sNacionalidad <> "0" and sNacionalidad <> "") Begin
+                Constrain jugador.Nacionalidad eq sNacionalidad
+            End
+
+            If (iEquipo > 0) Begin
+                Constrain jugador.EquipoID eq iEquipo
+            End
+        End_Procedure
+
+    End_Object
+
+    Set Main_DD to ojugador_DD
+    Set Server to ojugador_DD
+
+    Object oSQLManager is a cSQLHandleManager
+    End_Object
+
+    Procedure CargarCombo Handle hoCombo String sConsulta
+        Handle hoConexion hoConsulta
+        String[][] aDatos
+        Integer i
+
+        Get SQLFileConnect of oSQLManager jugador.File_Number to hoConexion
+
+        If (hoConexion <> 0) Begin
+            Get SQLOpen of hoConexion to hoConsulta
+
+            If (hoConsulta <> 0) Begin
+                Send SQLExecDirect of hoConsulta sConsulta
+
+                If (not(Err)) Begin
+                    Get SQLFetchResultsetValues of hoConsulta to aDatos
+
+                    For i from 0 to (SizeOfArray(aDatos) - 1)
+                        Send AddComboItem of hoCombo aDatos[i][0] aDatos[i][1]
+                    Loop
+                End
+
+                Send SQLClose of hoConsulta
+            End
+
+            Send SQLDisconnect of hoConexion
+        End
+    End_Procedure
+
+    // FILTRO POR NACIONALIDAD
+
+    Object oFiltroNacionalidad is a cWebCombo
+        Set psLabel to "Nacionalidad"
+        Set peLabelPosition to lpTop
+        Set piColumnSpan to 4
+        Set piColumnIndex to 0
+        Set psValue to "0"
+
+        Procedure OnFill
+            Send AddComboItem "0" "Todas"
+
+            Send CargarCombo of oSelectJugador Self "SELECT DISTINCT Nacionalidad, Nacionalidad FROM jugador WHERE Nacionalidad IS NOT NULL AND Nacionalidad <> '' ORDER BY Nacionalidad"
+        End_Procedure
+
+    End_Object
+
+    // FILTRO POR EQUIPO
+
+    Object oFiltroEquipo is a cWebCombo
+        Set psLabel to "Equipo"
+        Set peLabelPosition to lpTop
+        Set piColumnSpan to 4
+        Set piColumnIndex to 4
+        Set psValue to "0"
+
+        Procedure OnFill
+            Send AddComboItem "0" "Todos"
+
+            Send CargarCombo of oSelectJugador Self "SELECT ID, Nombre FROM equipo ORDER BY Nombre"
+        End_Procedure
+
+    End_Object
+
+    // FILTRO POR LIGA
+
+    Object oFiltroLiga is a cWebCombo
+        Set psLabel to "Liga"
+        Set peLabelPosition to lpTop
+        Set piColumnSpan to 4
+        Set piColumnIndex to 8
+        Set psValue to "0"
+
+        Procedure OnFill
+            Send AddComboItem "0" "Todas"
+
+            Send CargarCombo of oSelectJugador Self "SELECT ID, Nombre FROM liga ORDER BY Nombre"
+        End_Procedure
+
+    End_Object
+
+    // BOTON FILTRAR
+
+    Object oFiltrar is a cWebButton
+        Set psCaption to "Filtrar"
+        Set piColumnSpan to 6
+        Set piColumnIndex to 0
+
+        Procedure OnClick
+            String sNacionalidad sEquipo sLiga
+
+            WebGet psValue of oFiltroNacionalidad to sNacionalidad
+            WebGet psValue of oFiltroEquipo to sEquipo
+            WebGet psValue of oFiltroLiga to sLiga
+
+            WebSet psFiltroNacionalidad of oSelectJugador to sNacionalidad
+            WebSet piFiltroEquipo of oSelectJugador to (Integer(sEquipo))
+            WebSet piFiltroLiga of oSelectJugador to (Integer(sLiga))
+
+            Send RebuildAllConstraints of ojugador_DD
+            Send FindFromTop of oList
+        End_Procedure
+
+    End_Object
+
+    // BOTON LIMPIAR FILTROS
+
+    Object oLimpiarFiltros is a cWebButton
+        Set psCaption to "Limpiar filtros"
+        Set piColumnSpan to 6
+        Set piColumnIndex to 6
+
+        Procedure OnClick
+            WebSet psValue of oFiltroNacionalidad to "0"
+            WebSet psValue of oFiltroEquipo to "0"
+            WebSet psValue of oFiltroLiga to "0"
+
+            WebSet psFiltroNacionalidad of oSelectJugador to "0"
+            WebSet piFiltroEquipo of oSelectJugador to 0
+            WebSet piFiltroLiga of oSelectJugador to 0
+
+            Send RebuildAllConstraints of ojugador_DD
+            Send FindFromTop of oList
+        End_Procedure
+
+    End_Object
+
+    // LISTADO DE JUGADORES
 
     Object oList is a cWebList
         Set piColumnSpan to 0
         Set psCSSClass to "MobileList"
         Set pbServerOnRowClick to True
         Set pbFillHeight to True
-        Set pbShowHeader to False
+        Set pbShowHeader to True
         Set piSortColumn to 0
 
         Object ojugadorID is a cWebColumn
             Entry_Item jugador.ID
-            Set psCaption to "jugador.ID"
-            Set piWidth to 149
-        End_Object 
+            Set psCaption to "ID"
+            Set piWidth to 100
+        End_Object
 
         Object ojugadorNombre is a cWebColumn
             Entry_Item jugador.Nombre
-            Set psCaption to "jugador.Nombre"
-            Set piWidth to 896
-        End_Object 
+            Set psCaption to "Nombre"
+            Set piWidth to 300
+        End_Object
 
         Object ojugadorApellido is a cWebColumn
             Entry_Item jugador.Apellido
-            Set psCaption to "jugador.Apellido"
-            Set piWidth to 896
-        End_Object 
+            Set psCaption to "Apellido"
+            Set piWidth to 300
+        End_Object
 
         Object ojugadorNacionalidad is a cWebColumn
             Entry_Item jugador.Nacionalidad
-            Set psCaption to "jugador.Nacionalidad"
-            Set piWidth to 747
-        End_Object 
+            Set psCaption to "Nacionalidad"
+            Set piWidth to 250
+        End_Object
 
-        Object oequipoID is a cWebColumn
-            Entry_Item equipo.ID
-            Set psCaption to "jugador.EquipoID"
-            Set piWidth to 149
-        End_Object 
+        Object oequipoNombre is a cWebColumn
+            Entry_Item equipo.Nombre
+            Set psCaption to "Equipo"
+            Set piWidth to 300
+        End_Object
+
+        Object oligaNombre is a cWebColumn
+            Entry_Item liga.Nombre
+            Set psCaption to "Liga"
+            Set piWidth to 300
+        End_Object
 
         Object oDetailButton is a cWebColumnButton
             Set psCaption to "btn"
@@ -94,15 +270,17 @@ Object oSelectJugador is a cWebView
                 Move True to NavigateData.bReadOnly
             End_Procedure
 
-        End_Object 
+        End_Object
 
         WebRegisterPath ntNavigateForward oZoomJugador
 
         Procedure OnRowClick String sRowId
             tWebNavigateData NavigateData
+
             Get GetNavigateData to NavigateData
 
             Case Begin
+
                 Case (NavigateData.eNavigateType = nfFromParent)
                     Send NavigateForward of oZoomJugador Self
                     Case Break
@@ -115,7 +293,7 @@ Object oSelectJugador is a cWebView
                     Send NavigateClose Self
                     Case Break
 
-                Case Else // must be nfUndefined
+                Case Else
                     Send NavigateForward of oZoomJugador Self
 
             Case End
@@ -125,7 +303,7 @@ Object oSelectJugador is a cWebView
             Move True to NavigateData.bReadOnly
         End_Procedure
 
-    End_Object 
+    End_Object
 
     Object oActionGroup is a cWebMenuGroup
 
@@ -137,7 +315,7 @@ Object oSelectJugador is a cWebView
                 Send Search of oList
             End_Procedure
 
-        End_Object 
+        End_Object
 
         Object oNewButton is a cWebMenuItem
             Set psCSSClass to "WebClearMenuItem"
@@ -153,37 +331,33 @@ Object oSelectJugador is a cWebView
                 Move True to NavigateData.bNewRecord
             End_Procedure
 
-        End_Object 
-    End_Object 
+        End_Object
+
+    End_Object
 
     Procedure OnNavigateForward tWebNavigateData NavigateData Integer hoInvokingView Integer hoInvokingObject
+
         WebSet pbRender of oNewButton to True
         WebSet pbRender of oDetailButton to True
 
         Case Begin
+
             Case (NavigateData.eNavigateType = nfFromParent)
-                // If from parent, this is a constrained drill down
-                // If Row select does main-zoom we don't need this
                 WebSet pbRender of oDetailButton to False
                 Case Break
 
             Case (NavigateData.eNavigateType = nfFromChild)
-                // If from child, this is a probably a parent lookup from a Zoom
                 Case Break
 
             Case (NavigateData.eNavigateType = nfFromMain)
-                // If from main, this is a probably a main-file lookup from a Zoom
                 WebSet pbRender of oDetailButton to False
                 Case Break
 
-            Case Else // must be nfUndefined
-                // This may be the start of a drilldown query or this may be used for some kind of custom query.
-                // If Row select does main-zoom we don't need this
+            Case Else
                 WebSet pbRender of oDetailButton to False
 
         Case End
 
     End_Procedure
 
-
-End_Object 
+End_Object

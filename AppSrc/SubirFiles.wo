@@ -1,0 +1,163 @@
+﻿Use cWebView.pkg
+Use cWebPanel.pkg
+Use cWebFileUploadButton.pkg
+Use cWebLabel.pkg
+Use cWebGroup.pkg
+Use cWebDragDropFileHelper.pkg
+
+Object oSubirFiles is a cWebView
+    Set psCaption to "Subir archivos"
+    Set peWebViewStyle to wvsDrilldown
+    Set peViewType to vtUndefined
+    Set piColumnCount to 12
+    Set piMaxWidth to 1024
+    Set pbShowCaption to False
+
+    Object oWebMainPanel is a cWebPanel
+        Set piColumnCount to 12
+
+        Object oTitulo is a cWebLabel
+            Set psCaption to "Subir archivos PDF"
+            Set piColumnSpan to 12
+        End_Object
+
+        // BOTON PARA SUBIR PDF
+
+        Object oSubirPDF is a cWebFileUploadButton
+            Set psCaption to "Seleccionar archivo PDF"
+            Set piColumnSpan to 12
+            Set psAccept to ".pdf,application/pdf"
+            Set pbMultiFile to False
+
+            Function OnFileUpload String sFileName BigInt iBytes String sMime Returns String
+                String sPath
+                Boolean bExiste
+
+                If (Lowercase(Right(sFileName, 4)) <> ".pdf") Begin
+                    Send ShowInfoBox "Solo se permiten archivos PDF."
+                    Function_Return ""
+                End
+
+                If (sMime <> "" and sMime <> "application/pdf") Begin
+                    Send ShowInfoBox "El tipo de archivo no es PDF."
+                    Function_Return ""
+                End
+
+                If (Pos("\", sFileName) > 0 or Pos("/", sFileName) > 0 or Pos(":", sFileName) > 0) Begin
+                    Function_Return ""
+                End
+
+                Get psDataPath of (phoWorkspace(ghoApplication)) to sPath
+
+                Move (sPath + "\blanco\" + sFileName) to sPath
+
+                File_Exist sPath bExiste
+
+                If (bExiste) Begin
+                    Send ShowInfoBox "Ya existe un archivo con ese nombre."
+                    Function_Return ""
+                End
+
+                Function_Return sPath
+
+            End_Function
+
+            Procedure OnFileFinished String sFileName String sLocalPath
+                Send ShowInfoBox "Archivo subido correctamente a la carpeta blanco."
+            End_Procedure
+
+        End_Object
+
+        // GRUPO BLANCO
+
+        Object oGrupoBlanco is a cWebGroup
+            Set psCaption to "Carpeta blanco"
+            Set piColumnSpan to 6
+            Set piColumnIndex to 0
+            Set piColumnCount to 12
+            Set piHeight to 230
+            Set pbShowBorder to True
+
+            Object oTextoBlanco is a cWebLabel
+                Set psCaption to "Arrastra y suelta archivos aqui"
+                Set piColumnSpan to 12
+            End_Object
+
+        End_Object
+
+        // GRUPO NEGRO
+
+        Object oGrupoNegro is a cWebGroup
+            Set psCaption to "Carpeta negro"
+            Set piColumnSpan to 6
+            Set piColumnIndex to 6
+            Set piColumnCount to 12
+            Set piHeight to 230
+            Set pbShowBorder to True
+
+            Object oTextoNegro is a cWebLabel
+                Set psCaption to "Arrastra y suelta archivos aqui"
+                Set piColumnSpan to 12
+            End_Object
+
+        End_Object
+
+    End_Object
+
+    // ARRASTRAR Y SOLTAR ARCHIVOS
+
+    Object oFileDropHelper is a cWebDragDropFileHelper
+
+        Set pbMultiFile to True
+
+        Send RegisterDropTarget oGrupoBlanco C_WebDropOnControl
+        Send RegisterDropTarget oGrupoNegro C_WebDropOnControl
+
+        Function OnFileDrop String sFileName BigInt iBytes String sMime Handle hoDropTarget WebDropPosition eDropPosition Returns String
+            String sPath
+            Boolean bExiste
+
+            If (Trim(sFileName) = "" or sFileName = "." or sFileName = "..") Begin
+                Function_Return ""
+            End
+
+            If (Pos("\", sFileName) > 0 or Pos("/", sFileName) > 0 or Pos(":", sFileName) > 0) Begin
+                Function_Return ""
+            End
+
+            If (Pos("*", sFileName) > 0 or Pos("?", sFileName) > 0) Begin
+                Function_Return ""
+            End
+
+            Get psDataPath of (phoWorkspace(ghoApplication)) to sPath
+
+            If (hoDropTarget = oGrupoBlanco) Begin
+                Move (sPath + "\blanco\" + sFileName) to sPath
+            End
+            Else If (hoDropTarget = oGrupoNegro) Begin
+                Move (sPath + "\negro\" + sFileName) to sPath
+            End
+            Else Begin
+                Function_Return ""
+            End
+
+            File_Exist sPath bExiste
+
+            If (bExiste) Begin
+                Send ShowInfoBox "Ya existe un archivo con ese nombre."
+                Function_Return ""
+            End
+
+            Function_Return sPath
+
+        End_Function
+
+        Procedure OnFileFinished String sFileName String sLocalPath
+            Forward Send OnFileFinished sFileName sLocalPath
+
+            Send ShowInfoBox ("Archivo subido correctamente: " + sFileName)
+        End_Procedure
+
+    End_Object
+
+End_Object
